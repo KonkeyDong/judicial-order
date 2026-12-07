@@ -10,7 +10,6 @@ import "data"
 import "game"
 import "sprites"
 import "state"
-import unit_pkg "unit"
 import rl "vendor:raylib"
 
 Program_Options :: struct {
@@ -88,7 +87,8 @@ program_help_text :: proc(program_name: string) -> string {
 		name = "judicial-order"
 	}
 
-	return fmt.aprintf(`Usage:
+	return fmt.aprintf(
+		`Usage:
   %s [options]
 
 Start Judicial Order. With no options, the log level is info and the game opens on the map.
@@ -116,7 +116,14 @@ Examples:
   %s --sprite-demo
   %s --logger debug --sprite-demo
   %s --help
-`, name, name, name, name, name, name)
+`,
+		name,
+		name,
+		name,
+		name,
+		name,
+		name,
+	)
 }
 
 @(private)
@@ -183,7 +190,10 @@ program_parse_args :: proc(args: []string) -> (options: Program_Options, ok: boo
 		} else if arg == "--sprite-demo" {
 			options.sprite_demo = true
 		} else {
-			log.errorf("program_parse_args: unknown argument [%s]. Use --help to list options.", arg)
+			log.errorf(
+				"program_parse_args: unknown argument [%s]. Use --help to list options.",
+				arg,
+			)
 			return options, false
 		}
 

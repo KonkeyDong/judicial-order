@@ -206,7 +206,7 @@ Name :: enum {
 	ImmigrationAttorney,
 	PublicDefenseAttorney,
 	JudgeAdvocateGeneral,
-	HumanResources
+	HumanResources,
 }
 
 Item_Type :: enum {

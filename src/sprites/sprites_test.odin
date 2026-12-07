@@ -272,20 +272,12 @@ test_battle_unit_dir_snake_case :: proc(test: ^testing.T) {
 	hale: unit.Unit
 	hale.name = .Hale
 	hale.friendly = true
-	testing.expect_value(
-		test,
-		battle_unit_dir(&hale),
-		"assets/sprites/heroes/hale/battle",
-	)
+	testing.expect_value(test, battle_unit_dir(&hale), "assets/sprites/heroes/hale/battle")
 
 	sara: unit.Unit
 	sara.name = .Sara
 	sara.friendly = true
-	testing.expect_value(
-		test,
-		battle_unit_dir(&sara),
-		"assets/sprites/heroes/sara/battle",
-	)
+	testing.expect_value(test, battle_unit_dir(&sara), "assets/sprites/heroes/sara/battle")
 }
 
 @(test)

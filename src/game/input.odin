@@ -50,14 +50,9 @@ input_key_down :: proc(key: rl.KeyboardKey) -> bool {
 // Up, then Down, then Left, then Right.
 input_cardinal_direction :: proc() -> (direction: defs.Direction, ok: bool) {
 	pressed := [4]struct {
-		key: rl.KeyboardKey,
+		key:       rl.KeyboardKey,
 		direction: defs.Direction,
-	} {
-		{.UP, .Up},
-		{.DOWN, .Down},
-		{.LEFT, .Left},
-		{.RIGHT, .Right},
-	}
+	}{{.UP, .Up}, {.DOWN, .Down}, {.LEFT, .Left}, {.RIGHT, .Right}}
 	for entry in pressed {
 		if input_key_pressed(entry.key) {
 			return entry.direction, true

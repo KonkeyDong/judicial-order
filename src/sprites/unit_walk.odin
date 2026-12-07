@@ -117,7 +117,11 @@ load_unit_walk :: proc(target: ^unit.Unit) {
 	overworld_dir := unit_overworld_dir(target)
 	json_path, json_ok := walk_json_path(overworld_dir)
 	if !json_ok {
-		log.panicf("Walk sprites missing for %s in %s.", defs.name_display(target.name), overworld_dir)
+		log.panicf(
+			"Walk sprites missing for %s in %s.",
+			defs.name_display(target.name),
+			overworld_dir,
+		)
 	}
 
 	png_for_dir: [defs.Direction]string

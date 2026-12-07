@@ -9,7 +9,6 @@ import "data"
 import "defs"
 import "game"
 import "state"
-import unit_pkg "unit"
 
 @(test)
 test_parse_args_default_info :: proc(test: ^testing.T) {

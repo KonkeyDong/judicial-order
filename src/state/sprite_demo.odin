@@ -12,15 +12,15 @@ import rl "vendor:raylib"
 
 @(private = "file")
 Sprite_Demo :: struct {
-	entries:          [dynamic]sprites.Sprite_Demo_Entry,
-	character:        int,
-	animation:        int,
-	characters_open:  bool,
-	animation_open:   bool,
-	frame:            int,
-	tick:             int,
-	idle:             [dynamic]sprites.Sprite,
-	attack:           [dynamic]sprites.Sprite,
+	entries:         [dynamic]sprites.Sprite_Demo_Entry,
+	character:       int,
+	animation:       int,
+	characters_open: bool,
+	animation_open:  bool,
+	frame:           int,
+	tick:            int,
+	idle:            [dynamic]sprites.Sprite,
+	attack:          [dynamic]sprites.Sprite,
 }
 
 @(private = "file")
@@ -94,7 +94,6 @@ sprite_demo_draw :: proc(game: ^game_pkg.Game, scale: f32) {
 
 	sprite_demo_draw_checker(game.window.width, game.window.height)
 	sprite_demo_draw_sprite(scale, game.renderer.debug_draw)
-	sprite_demo_draw_caption(scale)
 
 	previous_character := demo.character
 	previous_animation := demo.animation
@@ -202,12 +201,6 @@ sprite_demo_draw_sprite :: proc(scale: f32, debug_draw: bool) {
 }
 
 @(private = "file")
-sprite_demo_draw_caption :: proc(scale: f32) {
-	font := sprite_demo_font(scale)
-	margin := sprite_demo_margin(scale)
-}
-
-@(private = "file")
 sprite_demo_draw_menus :: proc(scale: f32, window_width: i32) {
 	if len(demo.entries) == 0 {
 		return
@@ -230,8 +223,7 @@ sprite_demo_draw_menus :: proc(scale: f32, window_width: i32) {
 		anim_w = anim_w * available / total
 	}
 
-	// Label Positions
-	label_y := margin + f32(font) * 0 + 6
+	label_y := margin
 	box_y := label_y + f32(font) + 4
 	row_h := f32(font + font / 2)
 	char_bounds := rl.Rectangle{margin, box_y, char_w, row_h}

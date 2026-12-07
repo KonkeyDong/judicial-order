@@ -19,6 +19,14 @@ odin run src -- --sprite-demo
 
 `--sprite-demo` opens a sprite viewer on a gray checker, so transparent pixels stay visible. The Characters menu lists each battle sprite, and the Animation menu chooses Idle or Attack. The chosen sheet loops in the center. Sara’s idle sheet is the default. The flag can be combined with `--logger`.
 
+## Style
+
+```bash
+./scripts/check.sh
+```
+
+That formats `src` with `odinfmt`, then runs the Odin style check.
+
 ## Controls
 
 * Arrow keys to move/select.

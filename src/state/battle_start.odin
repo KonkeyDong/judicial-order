@@ -3,7 +3,6 @@ package state
 import "core:log"
 
 import game_pkg "../game"
-import unit_pkg "../unit"
 import rl "vendor:raylib"
 
 import "../defs"

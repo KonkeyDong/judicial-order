@@ -66,11 +66,7 @@ sprite_demo_collect :: proc() -> [dynamic]Sprite_Demo_Entry {
 
 		append(
 			&entries,
-			Sprite_Demo_Entry {
-				name = name,
-				display = defs.name_display(name),
-				hero = hero,
-			},
+			Sprite_Demo_Entry{name = name, display = defs.name_display(name), hero = hero},
 		)
 	}
 

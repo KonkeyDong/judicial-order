@@ -1,7 +1,7 @@
 package state
 
-import "core:log"
 import "core:fmt"
+import "core:log"
 
 import game_pkg "../game"
 import unit_pkg "../unit"

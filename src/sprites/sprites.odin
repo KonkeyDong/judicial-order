@@ -50,6 +50,7 @@ destroy :: proc() {
 
 	delete(cache.textures)
 	death_sprites_destroy()
+	menu_font_unload()
 	log.info("All sprites unloaded.")
 }
 

@@ -379,14 +379,20 @@ sprite_demo_text :: proc(text: string, x, y: f32, font: int) {
 				continue
 			}
 
-			rl.DrawTextEx(rl.GetFontDefault(), label, {x + dx, y + dy}, font_size, 1, shadow)
+			rl.DrawTextEx(sprites.menu_font, label, {x + dx, y + dy}, font_size, 1, shadow)
 		}
 	}
 
-	rl.DrawTextEx(rl.GetFontDefault(), label, {x, y}, font_size, 1, rl.WHITE)
+	rl.DrawTextEx(sprites.menu_font, label, {x, y}, font_size, 1, rl.WHITE)
 }
 
 @(private = "file")
 sprite_demo_text_width :: proc(text: string, font: int) -> f32 {
-	return f32(rl.MeasureText(strings.clone_to_cstring(text, context.temp_allocator), c.int(font)))
+	size := rl.MeasureTextEx(
+		sprites.menu_font,
+		strings.clone_to_cstring(text, context.temp_allocator),
+		f32(font),
+		1,
+	)
+	return size.x
 }

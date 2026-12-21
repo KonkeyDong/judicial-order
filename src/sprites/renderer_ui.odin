@@ -77,7 +77,7 @@ renderer_draw_info_box_frame :: proc(
 @(private = "file")
 renderer_measure_text :: proc(text: string, font_size: int) -> rl.Vector2 {
 	return rl.MeasureTextEx(
-		rl.GetFontDefault(),
+		menu_font,
 		strings.clone_to_cstring(text, context.temp_allocator),
 		f32(font_size),
 		1,
@@ -108,7 +108,7 @@ renderer_split_display_name :: proc(display: string) -> (line1, line2: string) {
 @(private = "file")
 renderer_draw_info_box_text :: proc(text: string, pos: rl.Vector2, font_size: int) {
 	rl.DrawTextEx(
-		rl.GetFontDefault(),
+		menu_font,
 		strings.clone_to_cstring(text, context.temp_allocator),
 		pos,
 		f32(font_size),

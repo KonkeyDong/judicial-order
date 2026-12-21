@@ -242,6 +242,7 @@ program_init_databases :: proc() {
 @(private)
 program_load_graphics :: proc() {
 	sprites.init()
+	sprites.menu_font_load()
 	sprites.item_icons_load()
 	sprites.magic_icons_load()
 	sprites.command_icons_load()

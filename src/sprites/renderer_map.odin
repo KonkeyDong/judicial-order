@@ -108,11 +108,12 @@ renderer_draw_texture :: proc(
 
 @(private = "file")
 renderer_draw_text :: proc(text: string, position: rl.Vector2, font_size: int, color: rl.Color) {
-	rl.DrawText(
+	rl.DrawTextEx(
+		menu_font,
 		strings.clone_to_cstring(text, context.temp_allocator),
-		i32(position.x),
-		i32(position.y),
-		i32(font_size),
+		position,
+		f32(font_size),
+		1,
 		color,
 	)
 }

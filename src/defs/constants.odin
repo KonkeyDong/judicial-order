@@ -227,6 +227,17 @@ PATHS :: Paths {
 	effect_png             = "effect.png",
 }
 
+Fonts :: struct {
+	dialogue: string,
+	menu:     string,
+}
+
+// Alagard is by Hewett Tsoi. Give credit when this font is used.
+FONTS :: Fonts {
+	dialogue = "assets/fonts/alagard.png",
+	menu     = "assets/fonts/alagard.png",
+}
+
 Give :: struct {
 	trade_prompt_column_gap:       f32,
 	trade_prompt_name_to_icon_gap: f32,

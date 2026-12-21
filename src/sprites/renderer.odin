@@ -85,7 +85,7 @@ renderer_draw :: proc(
 			position.y + f32(sprite.frame.offset_y),
 		)
 		rl.DrawTextEx(
-			rl.GetFontDefault(),
+			menu_font,
 			strings.clone_to_cstring(debug_text, context.temp_allocator),
 			{dest.x, dest.y - 15},
 			f32(defs.DEBUG.font_size),
@@ -241,7 +241,7 @@ renderer_draw_battle_standin :: proc(
 	label := defs.name_display(unit.name)
 	font_size := f32(int(8 * scale))
 	rl.DrawTextEx(
-		rl.GetFontDefault(),
+		menu_font,
 		strings.clone_to_cstring(label, context.temp_allocator),
 		{dest.x, dest.y - font_size - 2},
 		font_size,

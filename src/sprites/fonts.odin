@@ -15,7 +15,7 @@ menu_font_load :: proc() {
 		log.panicf("Failed to load menu font: %s", defs.FONTS.menu)
 	}
 
-	// Alagard is a sprite atlas. Point filtering keeps the pixels sharp.
+	// Nearest filtering keeps menu text crisp at the game's pixel scale.
 	rl.SetTextureFilter(menu_font.texture, .POINT)
 	rl.GuiSetFont(menu_font)
 }

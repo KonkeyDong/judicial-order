@@ -232,10 +232,11 @@ Fonts :: struct {
 	menu:     string,
 }
 
-// Alagard is by Hewett Tsoi. Give credit when this font is used.
+// Dialogue: Alagard by Hewett Tsoi. Give credit when it is used.
+// Menu: Anonymous Pro Bold by Mark Simonson, SIL Open Font License 1.1.
 FONTS :: Fonts {
 	dialogue = "assets/fonts/alagard.png",
-	menu     = "assets/fonts/alagard.png",
+	menu     = "assets/fonts/anonymous_pro_bold.ttf",
 }
 
 Give :: struct {

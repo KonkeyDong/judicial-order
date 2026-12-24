@@ -88,6 +88,7 @@ Unit :: struct {
 	speed:                 int,
 	movement:              int,
 	friendly:              bool,
+	ai_role:               defs.AI_Role,
 	facing_direction:      defs.Direction,
 	grid_x, grid_y:        int,
 	on_map:                bool,
@@ -126,6 +127,7 @@ init :: proc(unit: ^Unit, data: Unit_Data) {
 	unit.defense = data.base_defense
 	unit.speed = data.base_speed
 	unit.friendly = data.friendly
+	unit.ai_role = .None
 	unit.level = data.level
 	unit.exp = 0
 	unit.job = data.default_job if data.friendly else {}

@@ -124,6 +124,10 @@ Movement_Type :: enum {
 	Werewolf,
 }
 
+AI_Role :: enum {
+	None,
+}
+
 Terrain :: enum {
 	Road,
 	Plains,

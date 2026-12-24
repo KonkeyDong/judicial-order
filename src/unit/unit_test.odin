@@ -40,6 +40,14 @@ test_data_judy :: proc() -> Unit_Data {
 }
 
 @(test)
+test_make_ai_role_none :: proc(test: ^testing.T) {
+	unit := make(test_data_hale())
+	defer destroy(unit)
+
+	testing.expect_value(test, unit.ai_role, defs.AI_Role.None)
+}
+
+@(test)
 test_add_remove_equipped_shift :: proc(test: ^testing.T) {
 	catalog.init()
 	unit := make(test_data_hale())

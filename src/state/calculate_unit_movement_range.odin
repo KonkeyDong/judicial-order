@@ -66,6 +66,10 @@ calculate_unit_movement_range_proceed :: proc(game: ^game_pkg.Game) {
 		return
 	}
 
+	if ai_role_take_turn(game) {
+		return
+	}
+
 	game_pkg.grid_calculate_unit_movement_range(&game.grid, current)
 	state_change(game, .UnitMoving)
 }

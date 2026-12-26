@@ -51,6 +51,32 @@ test_game_full :: proc() -> Game {
 }
 
 @(test)
+test_ai_plan_reset :: proc(test: ^testing.T) {
+	game := test_game_full()
+	defer game_destroy(&game)
+
+	game_test_expect_ai_plan_empty(test, &game)
+
+	game.contexts.ai_plan = AI_Plan {
+		source = {x = 1, y = 2},
+		destination = {x = 3, y = 4},
+		target = {x = 5, y = 6},
+		action = .Attack,
+	}
+	state_contexts_reset(&game.contexts)
+	game_test_expect_ai_plan_empty(test, &game)
+}
+
+@(private = "file")
+game_test_expect_ai_plan_empty :: proc(test: ^testing.T, game: ^Game) {
+	plan := game.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.None)
+	testing.expect_value(test, plan.source, AI_PLAN_COORD_INVALID)
+	testing.expect_value(test, plan.destination, AI_PLAN_COORD_INVALID)
+	testing.expect_value(test, plan.target, AI_PLAN_COORD_INVALID)
+}
+
+@(test)
 test_game_init_owns_grid :: proc(test: ^testing.T) {
 	game := test_game_full()
 	defer game_destroy(&game)

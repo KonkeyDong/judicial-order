@@ -128,6 +128,18 @@ AI_Role :: enum {
 	None,
 }
 
+AI_Action :: enum {
+	None, // end turn
+	Attack,
+	Stay,
+	Heal,
+	Buff,
+	Debuff,
+	Remove_Status,
+	Use_Item,
+	Magic,
+}
+
 Terrain :: enum {
 	Road,
 	Plains,

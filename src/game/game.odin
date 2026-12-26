@@ -50,6 +50,17 @@ Game :: struct {
 	item_ui:                     sprites.Item_UI,
 }
 
+AI_PLAN_COORD_INVALID :: Grid_Coord {
+	x = -1,
+	y = -1,
+}
+
+// target is the center tile. A spell's area stays on Magic_Data.target_range.
+AI_Plan :: struct {
+	source, destination, target: Grid_Coord,
+	action:                      defs.AI_Action,
+}
+
 State_Contexts :: struct {
 	prompt:         Prompt_Context,
 	give:           Give_Context,
@@ -57,6 +68,7 @@ State_Contexts :: struct {
 	attack_context: Attack_Context,
 	item_context:   Item_Context,
 	magic_context:  Magic_Context,
+	ai_plan:        AI_Plan,
 }
 
 // stores the coordinates of the highlight box
@@ -111,6 +123,18 @@ prompt_reset :: proc(prompt: ^Prompt_Context) {
 	prompt.return_state_on_yes = .BattleActionMenu
 }
 
+@(private)
+ai_plan_reset :: proc(plan: ^AI_Plan) {
+	if plan == nil {
+		log.panic("plan is nil.")
+	}
+
+	plan.source = AI_PLAN_COORD_INVALID
+	plan.destination = AI_PLAN_COORD_INVALID
+	plan.target = AI_PLAN_COORD_INVALID
+	plan.action = .None
+}
+
 message_notice_reset :: proc(notice: ^Message_Notice_Context) {
 	if notice == nil {
 		log.panic("notice is nil.")
@@ -155,6 +179,7 @@ state_contexts_reset :: proc(contexts: ^State_Contexts) {
 	attack_context_reset(&contexts.attack_context)
 	item_context_reset(&contexts.item_context)
 	magic_context_reset(&contexts.magic_context)
+	ai_plan_reset(&contexts.ai_plan)
 }
 
 game_init :: proc(game: ^Game, width, height: int) {

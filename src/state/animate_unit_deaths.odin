@@ -115,7 +115,7 @@ animate_unit_deaths_draw :: proc(game: ^game_pkg.Game, scale: f32) {
 				sprites.renderer_draw(
 					scale,
 					sprite,
-					unit.world_position,
+					unit.world_position - game.camera,
 					255,
 					game.renderer.debug_draw,
 				)
@@ -131,6 +131,12 @@ animate_unit_deaths_draw :: proc(game: ^game_pkg.Game, scale: f32) {
 
 		dir := DEATH_DIRECTION_CYCLE[index]
 		sprite := unit_pkg.facing_sprite(unit, dir)
-		sprites.renderer_draw(scale, sprite, unit.world_position, 255, game.renderer.debug_draw)
+		sprites.renderer_draw(
+			scale,
+			sprite,
+			unit.world_position - game.camera,
+			255,
+			game.renderer.debug_draw,
+		)
 	}
 }

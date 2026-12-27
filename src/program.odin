@@ -257,6 +257,7 @@ program_update :: proc(session: ^game.Game) {
 	}
 
 	state.state_update(session)
+	game.game_update_camera(session)
 }
 
 @(private)

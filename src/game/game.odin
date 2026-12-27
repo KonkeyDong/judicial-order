@@ -10,8 +10,8 @@ import unit_pkg "../unit"
 import rl "vendor:raylib"
 
 GAME_HIGHLIGHT_SETTLE_DISTANCE :: 0.1
-GAME_STUB_WIDTH :: 11
-GAME_STUB_HEIGHT :: 10
+GAME_STUB_WIDTH :: 22
+GAME_STUB_HEIGHT :: 20
 
 Give_Context :: struct {
 	giver_slot_index:     int,
@@ -43,6 +43,7 @@ Game :: struct {
 	first_unit_died_from_poison: bool,
 	unit_that_died_from_poison:  ^unit_pkg.Unit,
 	highlight:                   Highlight,
+	camera:                      rl.Vector2,
 	state:                       defs.State_Kind,
 	window:                      defs.Window_View,
 	state_scratch:               State_Scratch,
@@ -76,6 +77,8 @@ Highlight :: struct {
 	current_position:   rl.Vector2,
 	target_position:    rl.Vector2,
 	animation_complete: bool,
+	// True after the box is aimed at another unit. Walks leave this false.
+	aimed:              bool,
 }
 
 // Start tile plus one coord per step. Hero movement is small; 32 covers a cost-1 walk.
@@ -174,6 +177,7 @@ highlight_reset :: proc(highlight: ^Highlight) {
 	highlight.current_position = {}
 	highlight.target_position = {}
 	highlight.animation_complete = false
+	highlight.aimed = false
 }
 
 state_contexts_reset :: proc(contexts: ^State_Contexts) {
@@ -207,6 +211,7 @@ game_init :: proc(game: ^Game, width, height: int) {
 
 	game.state = .CalculateUnitMovementRange
 	highlight_reset(&game.highlight)
+	game.camera = {}
 	game.window = defs.window_view_from_scale(defs.WINDOW.scale)
 	state_scratch_init(&game.state_scratch)
 
@@ -459,6 +464,7 @@ game_initialize_highlight :: proc(game: ^Game) {
 	game.highlight.current_position = pixel
 	game.highlight.target_position = pixel
 	game.highlight.animation_complete = false
+	game.highlight.aimed = false
 }
 
 game_set_highlight_target :: proc(game: ^Game, target_unit: ^unit_pkg.Unit) {
@@ -477,6 +483,7 @@ game_set_highlight_target :: proc(game: ^Game, target_unit: ^unit_pkg.Unit) {
 
 	game.highlight.target_position = unit_pkg.tile_pixel(target_unit)
 	game.highlight.animation_complete = false
+	game.highlight.aimed = true
 }
 
 game_update_highlight :: proc(game: ^Game, delta_time: f32) {

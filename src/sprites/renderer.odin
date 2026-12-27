@@ -95,11 +95,16 @@ renderer_draw :: proc(
 	}
 }
 
-renderer_draw_highlight_rectangle :: proc(scale: f32, position: rl.Vector2) {
+renderer_draw_highlight_rectangle :: proc(
+	scale: f32,
+	position: rl.Vector2,
+	camera := rl.Vector2{},
+) {
 	tile_size := f32(defs.TILE_SIZE) * scale
+	pixel_scale := f32(i32(scale))
 	rect := rl.Rectangle {
-		position.x * f32(i32(scale)),
-		position.y * f32(i32(scale)),
+		(position.x - camera.x) * pixel_scale,
+		(position.y - camera.y) * pixel_scale,
 		tile_size,
 		tile_size,
 	}
@@ -120,6 +125,7 @@ renderer_draw_unit :: proc(
 	frame_flipper_flag: bool,
 	alpha := 255,
 	debug_draw := false,
+	camera := rl.Vector2{},
 ) {
 	if unit == nil {
 		log.panic("unit is nil.")
@@ -131,7 +137,7 @@ renderer_draw_unit :: proc(
 	}
 
 	sprite := unit_pkg.walk_sprite(unit, frame_flipper_flag)
-	renderer_draw(scale, sprite, unit.world_position, alpha, debug_draw)
+	renderer_draw(scale, sprite, unit.world_position - camera, alpha, debug_draw)
 }
 
 renderer_draw_units :: proc(
@@ -140,11 +146,12 @@ renderer_draw_units :: proc(
 	frame_flipper_flag: bool,
 	alpha := 255,
 	debug_draw := false,
+	camera := rl.Vector2{},
 ) {
 	// Reverse so roster[0] (current unit / visitor) paints last = on top of occupant.
 	// C#: for (i = Count-1; i >= 0; i--). Do not y-sort.
 	#reverse for unit in units {
-		renderer_draw_unit(scale, unit, frame_flipper_flag, alpha, debug_draw)
+		renderer_draw_unit(scale, unit, frame_flipper_flag, alpha, debug_draw, camera)
 	}
 }
 

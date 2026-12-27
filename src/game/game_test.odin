@@ -81,8 +81,9 @@ test_game_init_owns_grid :: proc(test: ^testing.T) {
 	game := test_game_full()
 	defer game_destroy(&game)
 
-	testing.expect_value(test, game.grid.width, 11)
-	testing.expect_value(test, game.grid.height, 10)
+	testing.expect_value(test, game.grid.width, 22)
+	testing.expect_value(test, game.grid.height, 20)
+	testing.expect_value(test, game.camera, rl.Vector2{})
 	testing.expect_value(test, game.renderer.debug_draw, false)
 	testing.expect_value(test, grid_block_at(&game.grid, 0, 1).terrain, defs.Terrain.Forest)
 	testing.expect_value(test, grid_block_at(&game.grid, 0, 2).terrain, defs.Terrain.Forest)

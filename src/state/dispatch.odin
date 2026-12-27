@@ -44,6 +44,13 @@ STATE_TABLE := [defs.State_Kind]State_Procs {
 		update = unit_moving_update,
 		draw = unit_moving_draw,
 	},
+	.AIMoving = {
+		enter = ai_moving_enter,
+		exit = ai_moving_exit,
+		handle_input = ai_moving_handle_input,
+		update = ai_moving_update,
+		draw = ai_moving_draw,
+	},
 	.EndTurn = {
 		enter = end_turn_enter,
 		exit = end_turn_exit,

@@ -330,3 +330,103 @@ test_first_reach_wins :: proc(test: ^testing.T) {
 	testing.expect(test, grid_in_range(&grid, 1, 1))
 	testing.expect(test, !grid_in_range(&grid, 1, 2))
 }
+
+@(test)
+test_movement_path_straight :: proc(test: ^testing.T) {
+	data.init()
+	grid := test_grid_full()
+	defer grid_destroy(&grid)
+	hale := data.make_unit(.Hale)
+	defer units.destroy(hale)
+
+	testing.expect(test, grid_place_unit(&grid, hale, 4, 4))
+	hale.movement = 6
+	path: [AI_WALK_PATH_CAP]Grid_Coord
+	destination := Grid_Coord {
+		x = 6,
+		y = 4,
+	}
+	testing.expect_value(test, grid_movement_path(&grid, hale, destination, path[:]), 0)
+
+	grid_calculate_unit_movement_range(&grid, hale)
+	count := grid_movement_path(&grid, hale, destination, path[:])
+	testing.expect_value(test, count, 3)
+	testing.expect_value(test, path[0], Grid_Coord{x = 4, y = 4})
+	testing.expect_value(test, path[1], Grid_Coord{x = 5, y = 4})
+	testing.expect_value(test, path[2], Grid_Coord{x = 6, y = 4})
+	testing.expect(test, grid_in_range(&grid, 4, 4))
+	testing.expect(test, grid_in_range(&grid, 6, 4))
+}
+
+@(test)
+test_movement_path_forest_cost :: proc(test: ^testing.T) {
+	data.init()
+	grid := test_grid_full()
+	defer grid_destroy(&grid)
+	hale := data.make_unit(.Hale)
+	defer units.destroy(hale)
+
+	testing.expect(test, grid_place_unit(&grid, hale, 0, 0))
+	hale.movement = 1
+	grid_calculate_unit_movement_range(&grid, hale)
+	path: [AI_WALK_PATH_CAP]Grid_Coord
+	forest := Grid_Coord {
+		x = 0,
+		y = 1,
+	}
+	testing.expect_value(test, grid_movement_path(&grid, hale, forest, path[:]), 0)
+
+	hale.movement = 2
+	grid_calculate_unit_movement_range(&grid, hale)
+	count := grid_movement_path(&grid, hale, forest, path[:])
+	testing.expect_value(test, count, 2)
+	testing.expect_value(test, path[0], Grid_Coord{x = 0, y = 0})
+	testing.expect_value(test, path[1], forest)
+}
+
+@(test)
+test_movement_path_skips_full_tile :: proc(test: ^testing.T) {
+	data.init()
+	grid := test_grid_full()
+	defer grid_destroy(&grid)
+	mover := data.make_unit(.Hale)
+	blocker_a := data.make_unit(.Hale)
+	blocker_b := data.make_unit(.Judy)
+	defer units.destroy(mover)
+	defer units.destroy(blocker_a)
+	defer units.destroy(blocker_b)
+
+	mover.friendly = true
+	blocker_a.friendly = true
+	blocker_b.friendly = true
+	testing.expect(test, grid_place_unit(&grid, mover, 4, 4))
+	testing.expect(test, grid_place_unit(&grid, blocker_a, 5, 4))
+	testing.expect(test, grid_place_unit(&grid, blocker_b, 5, 4))
+	testing.expect(test, block_is_fully_occupied(grid_block_at(&grid, 5, 4)))
+
+	mover.movement = 2
+	grid_calculate_unit_movement_range(&grid, mover)
+	path: [AI_WALK_PATH_CAP]Grid_Coord
+	destination := Grid_Coord {
+		x = 6,
+		y = 4,
+	}
+	testing.expect(test, grid_in_range(&grid, 6, 4))
+	testing.expect_value(test, grid_movement_path(&grid, mover, destination, path[:]), 0)
+
+	mover.movement = 4
+	grid_calculate_unit_movement_range(&grid, mover)
+	count := grid_movement_path(&grid, mover, destination, path[:])
+	testing.expect(test, count >= 2)
+	testing.expect_value(test, path[0], Grid_Coord{x = 4, y = 4})
+	testing.expect_value(test, path[count - 1], destination)
+	for i in 0 ..< count {
+		testing.expect(test, !(path[i].x == 5 && path[i].y == 4))
+		if i == 0 {
+			continue
+		}
+
+		step := abs(path[i].x - path[i - 1].x) + abs(path[i].y - path[i - 1].y)
+		testing.expect_value(test, step, 1)
+	}
+}

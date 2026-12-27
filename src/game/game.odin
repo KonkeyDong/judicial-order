@@ -78,6 +78,9 @@ Highlight :: struct {
 	animation_complete: bool,
 }
 
+// Start tile plus one coord per step. Hero movement is small; 32 covers a cost-1 walk.
+AI_WALK_PATH_CAP :: 32
+
 // temporary data
 State_Scratch :: struct {
 	countdown:             timers.Countdown_Timer,
@@ -99,6 +102,11 @@ State_Scratch :: struct {
 	target_count:          int,
 	use_mode:              defs.Use_Mode,
 	equip_unarmed:         bool,
+	ai_walk_path:          [AI_WALK_PATH_CAP]Grid_Coord,
+	ai_walk_count:         int,
+	ai_walk_index:         int,
+	ai_wait:               f32,
+	ai_aiming:             bool,
 }
 
 @(private)
@@ -221,6 +229,10 @@ state_scratch_init :: proc(scratch: ^State_Scratch) {
 	scratch.list_index = 0
 	scratch.yes_selected = true
 	scratch.target_count = 0
+	scratch.ai_walk_count = 0
+	scratch.ai_walk_index = 0
+	scratch.ai_wait = 0
+	scratch.ai_aiming = false
 }
 
 game_destroy :: proc(game: ^Game) {
@@ -257,6 +269,14 @@ game_add_unit :: proc(game: ^Game, unit: ^unit_pkg.Unit, x, y: int) -> bool {
 
 	append(&game.units, unit)
 	return true
+}
+
+game_place_unit :: proc(game: ^Game, unit: ^unit_pkg.Unit, x, y: int) -> bool {
+	if game == nil {
+		log.panic("game is nil.")
+	}
+
+	return grid_place_unit(&game.grid, unit, x, y)
 }
 
 game_current_unit :: proc(game: ^Game) -> ^unit_pkg.Unit {

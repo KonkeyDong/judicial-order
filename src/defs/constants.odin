@@ -66,6 +66,7 @@ Animations :: struct {
 	range_tint_frame_delay:     int,
 	countdown_timer_delay:      int,
 	movement_duration:          f32,
+	ai_action_delay:            f32,
 	flip_flop_delay:            int,
 	blink_delay:                int,
 	idle_delay:                 int,
@@ -85,6 +86,7 @@ ANIMATIONS :: Animations {
 	range_tint_frame_delay = 6,
 	countdown_timer_delay = 60,
 	movement_duration = 0.20,
+	ai_action_delay = 0.75, // Pause before an AI unit walks, and again before it attacks.
 	flip_flop_delay = 30,
 	blink_delay = 7,
 	idle_delay = 10,

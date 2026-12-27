@@ -126,6 +126,7 @@ Movement_Type :: enum {
 
 AI_Role :: enum {
 	None,
+	Aggressive_Melee,
 }
 
 AI_Action :: enum {
@@ -368,6 +369,7 @@ Use_Mode :: enum {
 // Battle states only. Mirrors src/state/state.odin Kind.
 State_Kind :: enum {
 	UnitMoving,
+	AIMoving,
 	EndTurn,
 	CalculateUnitMovementRange,
 	CalculateWeaponAttackRange,

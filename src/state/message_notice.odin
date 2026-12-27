@@ -84,14 +84,16 @@ message_notice_draw :: proc(game: ^game_pkg.Game, scale: f32) {
 	}
 
 	debug_draw := game.renderer.debug_draw
-	sprites.renderer_draw_background(scale, &game.grid, 255, debug_draw)
-	sprites.renderer_draw_range(scale, &game.grid, debug_draw)
+	camera := game.camera
+	sprites.renderer_draw_background(scale, &game.grid, 255, debug_draw, camera)
+	sprites.renderer_draw_range(scale, &game.grid, debug_draw, camera)
 	sprites.renderer_draw_units(
 		scale,
 		game.units[:],
 		game.overworld_idle_flip_flop.is_on,
 		255,
 		debug_draw,
+		camera,
 	)
 	sprites.renderer_draw_battle_menu_message(
 		scale,

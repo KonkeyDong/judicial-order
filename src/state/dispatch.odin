@@ -250,9 +250,10 @@ state_draw_map :: proc(game: ^game_pkg.Game, scale: f32, draw_range, draw_highli
 	}
 
 	debug_draw := game.renderer.debug_draw
-	sprites.renderer_draw_background(scale, &game.grid, 255, debug_draw)
+	camera := game.camera
+	sprites.renderer_draw_background(scale, &game.grid, 255, debug_draw, camera)
 	if draw_range {
-		sprites.renderer_draw_range(scale, &game.grid, debug_draw)
+		sprites.renderer_draw_range(scale, &game.grid, debug_draw, camera)
 	}
 
 	sprites.renderer_draw_units(
@@ -261,9 +262,10 @@ state_draw_map :: proc(game: ^game_pkg.Game, scale: f32, draw_range, draw_highli
 		game.overworld_idle_flip_flop.is_on,
 		255,
 		debug_draw,
+		camera,
 	)
 	if draw_highlight {
-		sprites.renderer_draw_highlight_rectangle(scale, game.highlight.current_position)
+		sprites.renderer_draw_highlight_rectangle(scale, game.highlight.current_position, camera)
 	}
 }
 

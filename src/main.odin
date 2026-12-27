@@ -60,9 +60,9 @@ main :: proc() {
 
 	monster.hp.current = 1
 
-	game.game_add_unit(&session, hero, 3, 1)
+	game.game_add_unit(&session, hero, 13, 10)
 	// game.game_add_unit(session, judy, 2, 1)
-	game.game_add_unit(&session, monster, 3, 2)
+	game.game_add_unit(&session, monster, 13, 12)
 
 	if options.sprite_demo {
 		session.state = .SpriteDemo

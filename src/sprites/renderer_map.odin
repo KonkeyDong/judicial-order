@@ -16,6 +16,7 @@ renderer_draw_background :: proc(
 	grid: ^grid_pkg.Grid,
 	alpha := 255,
 	debug_draw := false,
+	camera := rl.Vector2{},
 ) {
 	if grid == nil {
 		log.panic("grid is nil.")
@@ -24,7 +25,14 @@ renderer_draw_background :: proc(
 	tint := rl.Color{255, 255, 255, renderer_alpha_u8(alpha)}
 	for x in 0 ..< grid.width {
 		for y in 0 ..< grid.height {
-			renderer_draw_block(scale, grid, &grid.blocks[x * grid.height + y], tint, debug_draw)
+			renderer_draw_block(
+				scale,
+				grid,
+				&grid.blocks[x * grid.height + y],
+				tint,
+				debug_draw,
+				camera,
+			)
 		}
 	}
 
@@ -35,11 +43,17 @@ renderer_draw_background :: proc(
 			grid.height,
 			grid.block_size,
 			MAP_DEBUG_GRID_COLOR,
+			camera,
 		)
 	}
 }
 
-renderer_draw_range :: proc(scale: f32, grid: ^grid_pkg.Grid, debug_draw := false) {
+renderer_draw_range :: proc(
+	scale: f32,
+	grid: ^grid_pkg.Grid,
+	debug_draw := false,
+	camera := rl.Vector2{},
+) {
 	if grid == nil {
 		log.panic("grid is nil.")
 	}
@@ -57,6 +71,7 @@ renderer_draw_range :: proc(scale: f32, grid: ^grid_pkg.Grid, debug_draw := fals
 			&grid.blocks[coord.x * grid.height + coord.y],
 			tint,
 			debug_draw,
+			camera,
 		)
 	}
 }
@@ -68,6 +83,7 @@ renderer_draw_block :: proc(
 	block: ^grid_pkg.Block,
 	tint: rl.Color,
 	debug_draw: bool,
+	camera: rl.Vector2,
 ) {
 	if grid == nil {
 		log.panic("grid is nil.")
@@ -78,8 +94,8 @@ renderer_draw_block :: proc(
 	}
 
 	position := rl.Vector2 {
-		f32(block.grid_x * grid.block_size),
-		f32(block.grid_y * grid.block_size),
+		f32(block.grid_x * grid.block_size) - camera.x * scale,
+		f32(block.grid_y * grid.block_size) - camera.y * scale,
 	}
 	renderer_draw_texture(block.texture, position, scale, tint)
 	if debug_draw {
@@ -119,18 +135,25 @@ renderer_draw_text :: proc(text: string, position: rl.Vector2, font_size: int, c
 }
 
 @(private = "file")
-renderer_draw_map_lines :: proc(scale: f32, columns, rows, block_size: int, color: rl.Color) {
+renderer_draw_map_lines :: proc(
+	scale: f32,
+	columns, rows, block_size: int,
+	color: rl.Color,
+	camera: rl.Vector2,
+) {
 	line_thickness := 1.0 * scale
 
 	width := f32(columns * block_size)
 	height := f32(rows * block_size)
+	origin_x := -camera.x * scale
+	origin_y := -camera.y * scale
 	for x in 0 ..= columns {
-		x_pos := f32(x * block_size)
-		rl.DrawLineEx({x_pos, 0}, {x_pos, height}, line_thickness, color)
+		x_pos := f32(x * block_size) + origin_x
+		rl.DrawLineEx({x_pos, origin_y}, {x_pos, origin_y + height}, line_thickness, color)
 	}
 
 	for y in 0 ..= rows {
-		y_pos := f32(y * block_size)
-		rl.DrawLineEx({0, y_pos}, {width, y_pos}, line_thickness, color)
+		y_pos := f32(y * block_size) + origin_y
+		rl.DrawLineEx({origin_x, y_pos}, {origin_x + width, y_pos}, line_thickness, color)
 	}
 }

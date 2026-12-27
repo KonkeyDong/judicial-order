@@ -389,6 +389,7 @@ select_magic_targets_draw :: proc(game: ^game_pkg.Game, scale: f32) {
 				sprites.renderer_draw_highlight_rectangle(
 					scale,
 					{f32(block.grid_x * defs.TILE_SIZE), f32(block.grid_y * defs.TILE_SIZE)},
+					game.camera,
 				)
 			}
 		}

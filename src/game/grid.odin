@@ -469,14 +469,7 @@ grid_calculate_unit_movement_range :: proc(grid: ^Grid, unit: ^units.Unit) {
 				continue
 			}
 
-			top := block_top(neighbor)
-			enter_cost: int
-			if top != nil && unit.friendly != top.friendly {
-				enter_cost = defs.WORLD_MAP.max_movement_cost
-			} else {
-				enter_cost, _ = grid_terrain_cost(unit.movement_type, neighbor.terrain)
-			}
-
+			enter_cost := grid_enter_cost(unit, neighbor)
 			total_cost := current_cost + enter_cost
 			if total_cost <= unit.movement {
 				grid_range_add(grid, coord.x, coord.y)
@@ -485,6 +478,149 @@ grid_calculate_unit_movement_range :: proc(grid: ^Grid, unit: ^units.Unit) {
 			}
 		}
 	}
+}
+
+@(private = "file")
+grid_enter_cost :: proc(unit: ^units.Unit, block: ^Block) -> int {
+	top := block_top(block)
+	if top != nil && unit.friendly != top.friendly {
+		return defs.WORLD_MAP.max_movement_cost
+	}
+
+	cost, _ := grid_terrain_cost(unit.movement_type, block.terrain)
+	return cost
+}
+
+// Cardinal steps inside the current movement range. Call the range proc first.
+// Fully occupied tiles stay in the range highlight, but the walk cannot step on them.
+grid_movement_path :: proc(
+	grid: ^Grid,
+	unit: ^units.Unit,
+	destination: Grid_Coord,
+	path: []Grid_Coord,
+) -> int {
+	if unit == nil {
+		log.panic("unit is nil.")
+	}
+
+	if grid == nil {
+		log.panic("grid is nil.")
+	}
+
+	if !unit.on_map || len(path) == 0 {
+		return 0
+	}
+
+	start := Grid_Coord {
+		x = unit.grid_x,
+		y = unit.grid_y,
+	}
+	if start == destination {
+		path[0] = start
+		return 1
+	}
+
+	if !grid_in_range(grid, start.x, start.y) {
+		return 0
+	}
+
+	cost_to_reach := make(map[Grid_Coord]int)
+	parent := make(map[Grid_Coord]Grid_Coord)
+	queue := make([dynamic]Grid_Coord)
+	defer delete(cost_to_reach)
+	defer delete(parent)
+	defer delete(queue)
+
+	cost_to_reach[start] = 0
+	append(&queue, start)
+	queue_start := 0
+	found := false
+	neighbors: [4]^Block
+
+	for queue_start < len(queue) {
+		step := queue[queue_start]
+		queue_start += 1
+		if step == destination {
+			found = true
+			break
+		}
+
+		block := grid_block_at(grid, step.x, step.y)
+		if block == nil {
+			continue
+		}
+
+		current_cost := cost_to_reach[step]
+		count := grid_adjacent_blocks(grid, block, neighbors[:])
+		for i in 0 ..< count {
+			neighbor := neighbors[i]
+			coord := Grid_Coord {
+				x = neighbor.grid_x,
+				y = neighbor.grid_y,
+			}
+			if coord in cost_to_reach {
+				continue
+			}
+
+			if !grid_in_range(grid, coord.x, coord.y) || block_is_fully_occupied(neighbor) {
+				continue
+			}
+
+			total_cost := current_cost + grid_enter_cost(unit, neighbor)
+			if total_cost > unit.movement {
+				continue
+			}
+
+			cost_to_reach[coord] = total_cost
+			parent[coord] = step
+			append(&queue, coord)
+		}
+	}
+
+	if !found {
+		return 0
+	}
+
+	reverse: [AI_WALK_PATH_CAP]Grid_Coord
+	reverse_count := 0
+	cursor := destination
+	for {
+		if reverse_count >= AI_WALK_PATH_CAP {
+			log.errorf(
+				"grid_movement_path: path from (%d,%d) to (%d,%d) exceeds %d.",
+				start.x,
+				start.y,
+				destination.x,
+				destination.y,
+				AI_WALK_PATH_CAP,
+			)
+			return 0
+		}
+
+		reverse[reverse_count] = cursor
+		reverse_count += 1
+		if cursor == start {
+			break
+		}
+
+		previous, ok := parent[cursor]
+		if !ok {
+			log.errorf("grid_movement_path: missing parent at (%d,%d).", cursor.x, cursor.y)
+			return 0
+		}
+
+		cursor = previous
+	}
+
+	if reverse_count > len(path) {
+		return 0
+	}
+
+	for i in 0 ..< reverse_count {
+		path[i] = reverse[reverse_count - 1 - i]
+	}
+
+	return reverse_count
 }
 
 @(private)

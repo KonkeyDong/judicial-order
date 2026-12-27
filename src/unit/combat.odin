@@ -174,6 +174,39 @@ combat_roll_attack_damage :: proc(attacker, defender: ^Unit, crit: bool) -> int 
 	return max(combat_apply_amount_variance(base), 1)
 }
 
+// The outcome proc rolls and applies damage. Choosing a target must not.
+// Blind is resolved before sleep and quick-versus-slow. The 1/16 miss is
+// ignored, so a normal hit scores the same as those sure hits.
+combat_preview_attack_damage :: proc(attacker, defender: ^Unit) -> (damage: int, sure_hit: bool) {
+	if attacker == nil {
+		log.panic("attacker is nil.")
+	}
+
+	if defender == nil {
+		log.panic("defender is nil.")
+	}
+
+	boost_amount := 0
+	if has_status(attacker, .Boost) {
+		boost_amount = defs.COMBAT_AMOUNTS.boost_bonus
+	}
+
+	base := (total_offense(attacker) + boost_amount) - defender.defense
+	if base < 1 {
+		base = 1
+	}
+
+	damage = max(combat_apply_minimum_variance(base), 1)
+	if has_status(attacker, .Blind) {
+		sure_hit = false
+		damage /= 2
+		return
+	}
+
+	sure_hit = true
+	return
+}
+
 combat_calculate_attack_outcome :: proc(attacker, defender: ^Unit) -> Combat_Attack_Result {
 	if attacker == nil {
 		log.panic("attacker is nil.")

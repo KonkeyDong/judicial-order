@@ -49,6 +49,7 @@ main :: proc() {
 	hero := data.make_unit(.Sara)
 	// judy := data.make_unit(.Judy)
 	monster := data.make_unit(.MagistrateJudge)
+	// monster.ai_role = .Aggressive_Melee // set AI Role here for testing
 
 	unit_pkg.add_item(hero, .SmallBriefcase, auto_equip_weapon = true)
 	unit_pkg.add_item(hero, .Hotdog)

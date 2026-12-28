@@ -60,6 +60,8 @@ AI_PLAN_COORD_INVALID :: Grid_Coord {
 AI_Plan :: struct {
 	source, destination, target: Grid_Coord,
 	action:                      defs.AI_Action,
+	spell:                       defs.Magic_Name,
+	item_slot:                   int,
 }
 
 State_Contexts :: struct {
@@ -144,6 +146,8 @@ ai_plan_reset :: proc(plan: ^AI_Plan) {
 	plan.destination = AI_PLAN_COORD_INVALID
 	plan.target = AI_PLAN_COORD_INVALID
 	plan.action = .None
+	plan.spell = .NoSpell
+	plan.item_slot = -1
 }
 
 message_notice_reset :: proc(notice: ^Message_Notice_Context) {

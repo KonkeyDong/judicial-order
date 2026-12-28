@@ -144,7 +144,7 @@ ai_moving_advance :: proc(game: ^game_pkg.Game, delta_time: f32) {
 	}
 }
 
-// The attacker is in place. Slide the box onto the defender, then strike after the pause.
+// The unit is in place. Slide the box onto the attack or heal target, then act after the pause.
 @(private)
 ai_moving_ready :: proc(game: ^game_pkg.Game) {
 	if game == nil {
@@ -158,19 +158,29 @@ ai_moving_ready :: proc(game: ^game_pkg.Game) {
 	}
 
 	plan := game.contexts.ai_plan
-	if plan.action != .Attack || !ai_role_at_destination(current, plan.destination) {
+	if !ai_role_at_destination(current, plan.destination) {
 		ai_role_complete_move(game)
 		return
 	}
 
-	defender := ai_role_defender_at(game, plan.target, current)
-	if defender == nil {
+	target: ^unit_pkg.Unit
+	switch plan.action {
+	case .Attack:
+		target = ai_role_defender_at(game, plan.target, current)
+	case .Heal, .Use_Item:
+		target = ai_role_ally_at(game, plan.target, current)
+	case .Stay, .None, .Buff, .Debuff, .Remove_Status, .Magic:
+		ai_role_complete_move(game)
+		return
+	}
+
+	if target == nil {
 		state_change(game, .TransitionSelectorToNextUnit)
 		return
 	}
 
 	game_pkg.game_initialize_highlight(game)
-	game_pkg.game_set_highlight_target(game, defender)
+	game_pkg.game_set_highlight_target(game, target)
 	game.state_scratch.ai_aiming = true
 	game.state_scratch.ai_wait = defs.ANIMATIONS.ai_action_delay
 }

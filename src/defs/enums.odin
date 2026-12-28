@@ -127,6 +127,7 @@ Movement_Type :: enum {
 AI_Role :: enum {
 	None,
 	Aggressive_Melee,
+	Support_Healer,
 }
 
 AI_Action :: enum {

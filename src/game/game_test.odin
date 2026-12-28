@@ -74,6 +74,8 @@ game_test_expect_ai_plan_empty :: proc(test: ^testing.T, game: ^Game) {
 	testing.expect_value(test, plan.source, AI_PLAN_COORD_INVALID)
 	testing.expect_value(test, plan.destination, AI_PLAN_COORD_INVALID)
 	testing.expect_value(test, plan.target, AI_PLAN_COORD_INVALID)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.NoSpell)
+	testing.expect_value(test, plan.item_slot, -1)
 }
 
 @(test)

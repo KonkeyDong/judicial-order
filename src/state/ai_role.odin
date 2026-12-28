@@ -3,6 +3,8 @@ package state
 import "core:log"
 
 import "../ai_roles"
+import "../catalog"
+import "../defs"
 import game_pkg "../game"
 import unit_pkg "../unit"
 
@@ -23,6 +25,9 @@ ai_role_take_turn :: proc(game: ^game_pkg.Game) -> bool {
 		return false
 	case .Aggressive_Melee:
 		ai_roles.aggressive_melee_take_turn(game)
+		return ai_role_apply_plan(game)
+	case .Support_Healer:
+		ai_roles.support_healer_take_turn(game)
 		return ai_role_apply_plan(game)
 	}
 
@@ -51,10 +56,10 @@ ai_role_apply_plan :: proc(game: ^game_pkg.Game) -> bool {
 
 		state_change(game, .AIMoving)
 		return true
-	case .Stay:
+	case .Stay, .Heal, .Use_Item:
 		state_change(game, .AIMoving)
 		return true
-	case .None, .Heal, .Buff, .Debuff, .Remove_Status, .Use_Item, .Magic:
+	case .None, .Buff, .Debuff, .Remove_Status, .Magic:
 		state_change(game, .TransitionSelectorToNextUnit)
 		return true
 	}
@@ -96,9 +101,89 @@ ai_role_complete_move :: proc(game: ^game_pkg.Game) {
 			game.renderer.debug_draw,
 		)
 		state_change(game, .EnterBattleScreen)
-	case .Stay, .None, .Heal, .Buff, .Debuff, .Remove_Status, .Use_Item, .Magic:
+	case .Heal:
+		ai_role_complete_heal(game, current, plan)
+	case .Use_Item:
+		ai_role_complete_item(game, current, plan)
+	case .Stay, .None, .Buff, .Debuff, .Remove_Status, .Magic:
 		state_change(game, .TransitionSelectorToNextUnit)
 	}
+}
+
+@(private)
+ai_role_complete_heal :: proc(
+	game: ^game_pkg.Game,
+	caster: ^unit_pkg.Unit,
+	plan: game_pkg.AI_Plan,
+) {
+	if !ai_role_at_destination(caster, plan.destination) {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	patient := ai_role_ally_at(game, plan.target, caster)
+	if patient == nil {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	spell := catalog.magic_get(plan.spell)
+	game_pkg.grid_calculate_spell_effect_range(&game.grid, patient, spell)
+	aoe := game_pkg.grid_units_in_range(&game.grid)
+	defer delete(aoe)
+
+	targets: [defs.MAX_CONTEXT_TARGETS]^unit_pkg.Unit
+	count := 0
+	for unit in aoe {
+		if unit == nil || unit.friendly != caster.friendly {
+			continue
+		}
+
+		if count >= len(targets) {
+			break
+		}
+
+		targets[count] = unit
+		count += 1
+	}
+
+	if count == 0 {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	game_pkg.magic_context_init(&game.contexts.magic_context, caster, targets[:count], &game.grid)
+	game_pkg.magic_context_cast(&game.contexts.magic_context, plan.spell)
+	state_change(game, .AnimateUnitDeaths)
+}
+
+@(private)
+ai_role_complete_item :: proc(
+	game: ^game_pkg.Game,
+	caster: ^unit_pkg.Unit,
+	plan: game_pkg.AI_Plan,
+) {
+	if !ai_role_at_destination(caster, plan.destination) {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	patient := ai_role_ally_at(game, plan.target, caster)
+	if patient == nil {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	targets := [1]^unit_pkg.Unit{patient}
+	game_pkg.item_context_init(
+		&game.contexts.item_context,
+		caster,
+		targets[:],
+		&game.grid,
+		plan.item_slot,
+	)
+	game.battle_screen_mode = .ItemConsumable
+	state_change(game, .EnterBattleScreen)
 }
 
 @(private)
@@ -126,6 +211,33 @@ ai_role_defender_at :: proc(
 		}
 
 		if candidate.friendly == attacker.friendly {
+			continue
+		}
+
+		if candidate.grid_x == target.x && candidate.grid_y == target.y {
+			return candidate
+		}
+	}
+
+	return nil
+}
+
+@(private)
+ai_role_ally_at :: proc(
+	game: ^game_pkg.Game,
+	target: game_pkg.Grid_Coord,
+	caster: ^unit_pkg.Unit,
+) -> ^unit_pkg.Unit {
+	for candidate in game.units {
+		if candidate == nil {
+			continue
+		}
+
+		if !candidate.on_map || unit_pkg.is_dead(candidate) {
+			continue
+		}
+
+		if candidate.friendly != caster.friendly {
 			continue
 		}
 

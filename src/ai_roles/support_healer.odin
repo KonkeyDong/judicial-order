@@ -59,6 +59,33 @@ support_healer_take_turn :: proc(game: ^game_pkg.Game) {
 		return
 	}
 
+	// A cure runs when nobody is at or under the heal percent.
+	if len(patients) == 0 {
+		afflicted := make([dynamic]^unit_pkg.Unit, context.temp_allocator)
+		for unit in game.units {
+			if healer_is_friendly(caster, unit) && healer_has_debuff(unit) {
+				healer_insert_afflicted(&afflicted, unit)
+			}
+		}
+
+		for patient in afflicted {
+			choice, found := healer_best_cure(caster, patient, stops[:], source, line)
+			if !found {
+				continue
+			}
+
+			plan.action = choice.action
+			plan.destination = choice.stance
+			plan.target = game_pkg.Grid_Coord {
+				x = patient.grid_x,
+				y = patient.grid_y,
+			}
+			plan.spell = choice.spell
+			plan.item_slot = choice.item_slot
+			return
+		}
+	}
+
 	plan.destination = healer_patrol(game, caster, stops[:], source, line)
 }
 
@@ -214,6 +241,183 @@ healer_best_choice :: proc(
 	}
 
 	return
+}
+
+@(private = "file")
+healer_best_cure :: proc(
+	caster, patient: ^unit_pkg.Unit,
+	stops: []game_pkg.Grid_Coord,
+	source: game_pkg.Grid_Coord,
+	line: Healer_Line,
+) -> (
+	best: Healer_Choice,
+	found: bool,
+) {
+	patient_at := game_pkg.Grid_Coord {
+		x = patient.grid_x,
+		y = patient.grid_y,
+	}
+
+	for bucket in 0 ..< defs.MAX_BUCKET_SIZE {
+		count := caster.known_spell_counts[bucket]
+		for i in 0 ..< count {
+			name := caster.known_spells[bucket][i]
+			data := catalog.magic_get(name)
+			if data.effect_type != .Remove_Status || caster.mp.current < data.mp_cost {
+				continue
+			}
+
+			best, found = healer_offer_cure(
+				best,
+				found,
+				patient,
+				stops,
+				source,
+				patient_at,
+				line,
+				.Remove_Status,
+				name,
+				-1,
+				data.mp_cost,
+				data.distance_range,
+				data.effect_type,
+				.None,
+			)
+		}
+	}
+
+	for slot in 0 ..< defs.MAX_BUCKET_SIZE {
+		held := caster.items[slot]
+		if unit_pkg.item_slot_is_empty(held) {
+			continue
+		}
+
+		data := catalog.item_get(held.name)
+		if data.type != .Consumable || data.effect_type != .RemovePoison {
+			continue
+		}
+
+		best, found = healer_offer_cure(
+			best,
+			found,
+			patient,
+			stops,
+			source,
+			patient_at,
+			line,
+			.Use_Item,
+			.NoSpell,
+			slot,
+			0,
+			data.distance_range,
+			.None,
+			data.effect_type,
+		)
+	}
+
+	return
+}
+
+@(private = "file")
+healer_offer_cure :: proc(
+	best: Healer_Choice,
+	found: bool,
+	patient: ^unit_pkg.Unit,
+	stops: []game_pkg.Grid_Coord,
+	source, patient_at: game_pkg.Grid_Coord,
+	line: Healer_Line,
+	action: defs.AI_Action,
+	spell: defs.Magic_Name,
+	item_slot: int,
+	mp_cost: int,
+	reach: defs.Tile_Range,
+	spell_effect: defs.Magic_Effect,
+	item_effect: defs.Item_Effect,
+) -> (
+	Healer_Choice,
+	bool,
+) {
+	cleared := healer_cleared_count(patient, spell_effect, item_effect)
+	if cleared == 0 {
+		return best, found
+	}
+
+	stance, stance_ok := healer_stance(stops, source, patient_at, reach, line)
+	if !stance_ok {
+		return best, found
+	}
+
+	choice := Healer_Choice {
+		action    = action,
+		spell     = spell,
+		item_slot = item_slot,
+		effect    = cleared,
+		mp_cost   = mp_cost,
+		stance    = stance,
+		covers    = false,
+	}
+	return healer_offer(best, found, source, choice, true)
+}
+
+@(private = "file")
+healer_cleared_count :: proc(
+	patient: ^unit_pkg.Unit,
+	spell_effect: defs.Magic_Effect,
+	item_effect: defs.Item_Effect,
+) -> int {
+	cleared := 0
+	for i in 0 ..< patient.status_count {
+		kind := patient.status_effects[i].type
+		if !unit_pkg.status_is_debuff(kind) {
+			continue
+		}
+
+		if spell_effect == .Remove_Status || (item_effect == .RemovePoison && kind == .Poison) {
+			cleared += 1
+		}
+	}
+
+	return cleared
+}
+
+@(private = "file")
+healer_has_debuff :: proc(unit: ^unit_pkg.Unit) -> bool {
+	for i in 0 ..< unit.status_count {
+		if unit_pkg.status_is_debuff(unit.status_effects[i].type) {
+			return true
+		}
+	}
+
+	return false
+}
+
+@(private = "file")
+healer_is_friendly :: proc(caster, other: ^unit_pkg.Unit) -> bool {
+	if other == nil || !other.on_map || unit_pkg.is_dead(other) {
+		return false
+	}
+
+	return other.friendly == caster.friendly
+}
+
+@(private = "file")
+healer_insert_afflicted :: proc(afflicted: ^[dynamic]^unit_pkg.Unit, unit: ^unit_pkg.Unit) {
+	for i in 0 ..< len(afflicted) {
+		here := game_pkg.Grid_Coord {
+			x = unit.grid_x,
+			y = unit.grid_y,
+		}
+		there := game_pkg.Grid_Coord {
+			x = afflicted[i].grid_x,
+			y = afflicted[i].grid_y,
+		}
+		if healer_coord_before(here, there) {
+			inject_at(afflicted, i, unit)
+			return
+		}
+	}
+
+	append(afflicted, unit)
 }
 
 @(private = "file")

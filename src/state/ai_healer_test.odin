@@ -66,6 +66,37 @@ test_ai_item_heal_opens_battle :: proc(test: ^testing.T) {
 	testing.expect_value(test, unit_pkg.item_at(caster, 0).name, defs.Item_Name.Hotdog)
 }
 
+@(test)
+test_ai_detox_in_place_clears_debuff :: proc(test: ^testing.T) {
+	game := game_pkg.test_game_full()
+	defer game_pkg.game_destroy(&game)
+	caster, ally := healer_state_pair(&game, 20)
+	defer unit_pkg.destroy(caster)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Blind)
+	unit_pkg.apply_status(ally, .Boost)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	testing.expect(test, ai_role_take_turn(&game))
+	testing.expect_value(test, game.state, defs.State_Kind.AIMoving)
+	testing.expect_value(test, game.contexts.ai_plan.action, defs.AI_Action.Remove_Status)
+	testing.expect(test, unit_pkg.has_status(ally, .Blind))
+	testing.expect_value(test, caster.mp.current, 10)
+
+	pause := defs.ANIMATIONS.ai_action_delay
+	ai_moving_advance(&game, pause)
+	testing.expect_value(test, game.state, defs.State_Kind.AIMoving)
+	testing.expect_value(test, game.highlight.target_position, unit_pkg.tile_pixel(ally))
+	testing.expect(test, unit_pkg.has_status(ally, .Blind))
+
+	ai_moving_advance(&game, pause)
+	testing.expect_value(test, game.state, defs.State_Kind.UnitMoving)
+	testing.expect(test, !unit_pkg.has_status(ally, .Blind))
+	testing.expect(test, unit_pkg.has_status(ally, .Boost))
+	testing.expect_value(test, caster.mp.current, 7)
+	testing.expect_value(test, ally.hp.current, 20)
+}
+
 @(private = "file")
 healer_state_pair :: proc(game: ^game_pkg.Game, ally_hp: int) -> (caster, ally: ^unit_pkg.Unit) {
 	data.init()

@@ -127,6 +127,7 @@ Movement_Type :: enum {
 AI_Role :: enum {
 	None,
 	Aggressive_Melee,
+	Aggressive_Magic,
 	Support_Healer,
 }
 
@@ -321,6 +322,7 @@ Magic_Effect :: enum {
 	Heal,
 	Egress,
 	Desoul,
+	Remove_Status,
 }
 
 Battle_Screen_Mode :: enum {

@@ -64,6 +64,18 @@ apply_status :: proc(unit: ^Unit, type: defs.Status_Effect) {
 	log.infof("Applied [%v] to [%s].", type, defs.name_display(unit.name))
 }
 
+// Poison, Sleep, Blind, Slow, and Muddle. Shield, Boost, and Quick stay.
+status_is_debuff :: proc(type: defs.Status_Effect) -> bool {
+	switch type {
+	case .Poison, .Sleep, .Blind, .Slow, .Muddle:
+		return true
+	case .None, .Shield, .Boost, .Quick:
+		return false
+	}
+
+	return false
+}
+
 has_status :: proc(unit: ^Unit, type: defs.Status_Effect) -> bool {
 	if unit == nil {
 		log.panic("unit is nil.")

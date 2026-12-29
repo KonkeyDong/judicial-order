@@ -266,6 +266,203 @@ test_support_healer_stays_when_out_of_range :: proc(test: ^testing.T) {
 	healer_expect_unchanged(test, ally, 5, 0)
 }
 
+@(test)
+test_support_healer_cures_blind_with_detox :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	ally := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Blind)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Remove_Status)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.Detox1)
+	testing.expect_value(test, plan.item_slot, -1)
+	testing.expect_value(test, plan.target, game_pkg.Grid_Coord{x = 5, y = 4})
+	testing.expect_value(test, plan.destination, plan.source)
+	testing.expect(test, unit_pkg.has_status(ally, .Blind))
+	healer_expect_unchanged(test, caster, 20, 10)
+}
+
+@(test)
+test_support_healer_heal_before_cure :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	ally := healer_test_add(&session, true, 5, 4, 5, 12, 20, 0, 0)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Blind)
+	unit_pkg.learn_spell(caster, .Heal1)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Heal)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.Heal1)
+	testing.expect_value(test, plan.target, game_pkg.Grid_Coord{x = 5, y = 4})
+}
+
+@(test)
+test_support_healer_antidote_for_poison :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	ally := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Poison)
+	unit_pkg.learn_spell(caster, .Detox1)
+	testing.expect(test, unit_pkg.add_item(caster, .Antidote))
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Use_Item)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.NoSpell)
+	testing.expect_value(test, plan.item_slot, 0)
+	testing.expect_value(test, plan.target, game_pkg.Grid_Coord{x = 5, y = 4})
+	testing.expect_value(test, unit_pkg.item_at(caster, 0).name, defs.Item_Name.Antidote)
+	testing.expect(test, unit_pkg.has_status(ally, .Poison))
+}
+
+@(test)
+test_support_healer_detox_clears_more_than_antidote :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	ally := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Poison)
+	unit_pkg.apply_status(ally, .Blind)
+	unit_pkg.learn_spell(caster, .Detox1)
+	testing.expect(test, unit_pkg.add_item(caster, .Antidote))
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Remove_Status)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.Detox1)
+	testing.expect_value(test, plan.item_slot, -1)
+}
+
+@(test)
+test_support_healer_ignores_buff :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	ally := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Shield)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Stay)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.NoSpell)
+	testing.expect(test, unit_pkg.has_status(ally, .Shield))
+}
+
+@(test)
+test_support_healer_antidote_skips_blind :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(caster)
+	ally := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Blind)
+	testing.expect(test, unit_pkg.add_item(caster, .Antidote))
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Stay)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.NoSpell)
+	testing.expect(test, unit_pkg.has_status(ally, .Blind))
+	testing.expect_value(test, unit_pkg.item_at(caster, 0).name, defs.Item_Name.Antidote)
+}
+
+@(test)
+test_support_healer_cure_lower_coord :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	east := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(east)
+	south := healer_test_add(&session, true, 4, 5, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(south)
+	unit_pkg.apply_status(east, .Slow)
+	unit_pkg.apply_status(south, .Blind)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	support_healer_take_turn(&session)
+	testing.expect_value(test, session.contexts.ai_plan.target, game_pkg.Grid_Coord{x = 5, y = 4})
+}
+
+@(test)
+test_support_healer_hurt_ally_blocks_cure :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	hurt := healer_test_add(&session, true, 8, 4, 5, 5, 20, 0, 0)
+	defer unit_pkg.destroy(hurt)
+	blind := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(blind)
+	unit_pkg.apply_status(blind, .Blind)
+	unit_pkg.learn_spell(caster, .Heal1)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Stay)
+	testing.expect_value(test, plan.destination, plan.source)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.NoSpell)
+	testing.expect(test, unit_pkg.has_status(blind, .Blind))
+	healer_expect_unchanged(test, hurt, 5, 0)
+}
+
+@(test)
+test_support_healer_cures_own_slow :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 10)
+	defer unit_pkg.destroy(caster)
+	unit_pkg.apply_status(caster, .Slow)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Remove_Status)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.Detox1)
+	testing.expect_value(test, plan.target, plan.source)
+	testing.expect(test, unit_pkg.has_status(caster, .Slow))
+}
+
+@(test)
+test_support_healer_skips_unaffordable_detox :: proc(test: ^testing.T) {
+	session := healer_test_game()
+	defer game_pkg.game_destroy(&session)
+	caster := healer_test_add(&session, true, 4, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(caster)
+	ally := healer_test_add(&session, true, 5, 4, 5, 20, 20, 0, 0)
+	defer unit_pkg.destroy(ally)
+	unit_pkg.apply_status(ally, .Muddle)
+	unit_pkg.learn_spell(caster, .Detox1)
+
+	support_healer_take_turn(&session)
+	plan := session.contexts.ai_plan
+	testing.expect_value(test, plan.action, defs.AI_Action.Stay)
+	testing.expect_value(test, plan.spell, defs.Magic_Name.NoSpell)
+	testing.expect(test, unit_pkg.has_status(ally, .Muddle))
+	healer_expect_unchanged(test, caster, 20, 0)
+}
+
 @(private = "file")
 healer_expect_unchanged :: proc(test: ^testing.T, unit: ^unit_pkg.Unit, hp, mp: int) {
 	testing.expect_value(test, unit.hp.current, hp)

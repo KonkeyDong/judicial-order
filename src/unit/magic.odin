@@ -175,7 +175,43 @@ magic_execute_effect :: proc(data: catalog.Magic_Data, caster: ^Unit, targets: [
 	case .Egress:
 		log.info("Egress: escaping battle (not yet implemented).")
 	case .Desoul:
-		log.info("Desoul: not yet implemented.")
+		for target in targets {
+			if target == nil || caster.friendly == target.friendly {
+				continue
+			}
+
+			if has_status(target, defs.Status_Effect.Shield) {
+				log.infof(
+					"Desoul has no effect on %s while that unit has the shield status.",
+					defs.name_display(target.name),
+				)
+				continue
+			}
+
+			take_damage(target, target.hp.current)
+		}
+	case .Remove_Status:
+		for target in targets {
+			if target == nil || caster.friendly != target.friendly {
+				continue
+			}
+
+			pending: [defs.MAX_STATUS_EFFECTS]defs.Status_Effect
+			count := 0
+			for i in 0 ..< target.status_count {
+				kind := target.status_effects[i].type
+				if !status_is_debuff(kind) {
+					continue
+				}
+
+				pending[count] = kind
+				count += 1
+			}
+
+			for i in 0 ..< count {
+				remove_status(target, pending[i])
+			}
+		}
 	case .None:
 		log.warnf("No effect for spell [%v].", data.name)
 	}

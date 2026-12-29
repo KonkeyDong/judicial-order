@@ -165,11 +165,11 @@ ai_moving_ready :: proc(game: ^game_pkg.Game) {
 
 	target: ^unit_pkg.Unit
 	switch plan.action {
-	case .Attack:
+	case .Attack, .Magic:
 		target = ai_role_defender_at(game, plan.target, current)
-	case .Heal, .Use_Item:
+	case .Heal, .Use_Item, .Remove_Status:
 		target = ai_role_ally_at(game, plan.target, current)
-	case .Stay, .None, .Buff, .Debuff, .Remove_Status, .Magic:
+	case .Stay, .None, .Buff, .Debuff:
 		ai_role_complete_move(game)
 		return
 	}
@@ -181,6 +181,10 @@ ai_moving_ready :: proc(game: ^game_pkg.Game) {
 
 	game_pkg.game_initialize_highlight(game)
 	game_pkg.game_set_highlight_target(game, target)
+	if plan.action == .Magic {
+		ai_role_show_magic_range(game, target)
+	}
+
 	game.state_scratch.ai_aiming = true
 	game.state_scratch.ai_wait = defs.ANIMATIONS.ai_action_delay
 }

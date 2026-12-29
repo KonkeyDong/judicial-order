@@ -147,7 +147,9 @@ magic_get :: proc(name: defs.Magic_Name) -> Magic_Data {
 		return magic_make(.Desoul1, 1, 8, .Misc, {1, 2}, {0, 0}, true, .Desoul, 0)
 	case .Desoul2:
 		return magic_make(.Desoul2, 2, 15, .Misc, {1, 2}, {0, 1}, true, .Desoul, 0)
-	case .Dispel1, .Muddle1, .Sleep1, .Detox1, .Shield1, .Boost1, .Slow1, .Slow2, .Quick1, .Quick2:
+	case .Detox1:
+		return magic_make(.Detox1, 1, 3, .Misc, {0, 1}, {0, 0}, false, .Remove_Status, 0)
+	case .Dispel1, .Muddle1, .Sleep1, .Shield1, .Boost1, .Slow1, .Slow2, .Quick1, .Quick2:
 		return Magic_Data {
 			name = name,
 			level = 0,

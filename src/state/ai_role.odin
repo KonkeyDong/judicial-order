@@ -29,6 +29,9 @@ ai_role_take_turn :: proc(game: ^game_pkg.Game) -> bool {
 	case .Support_Healer:
 		ai_roles.support_healer_take_turn(game)
 		return ai_role_apply_plan(game)
+	case .Aggressive_Magic:
+		ai_roles.aggressive_magic_take_turn(game)
+		return ai_role_apply_plan(game)
 	}
 
 	return false
@@ -56,10 +59,10 @@ ai_role_apply_plan :: proc(game: ^game_pkg.Game) -> bool {
 
 		state_change(game, .AIMoving)
 		return true
-	case .Stay, .Heal, .Use_Item:
+	case .Stay, .Heal, .Use_Item, .Magic, .Remove_Status:
 		state_change(game, .AIMoving)
 		return true
-	case .None, .Buff, .Debuff, .Remove_Status, .Magic:
+	case .None, .Buff, .Debuff:
 		state_change(game, .TransitionSelectorToNextUnit)
 		return true
 	}
@@ -101,11 +104,13 @@ ai_role_complete_move :: proc(game: ^game_pkg.Game) {
 			game.renderer.debug_draw,
 		)
 		state_change(game, .EnterBattleScreen)
-	case .Heal:
+	case .Heal, .Remove_Status:
 		ai_role_complete_heal(game, current, plan)
 	case .Use_Item:
 		ai_role_complete_item(game, current, plan)
-	case .Stay, .None, .Buff, .Debuff, .Remove_Status, .Magic:
+	case .Magic:
+		ai_role_complete_magic(game, current, plan)
+	case .Stay, .None, .Buff, .Debuff:
 		state_change(game, .TransitionSelectorToNextUnit)
 	}
 }
@@ -154,6 +159,72 @@ ai_role_complete_heal :: proc(
 
 	game_pkg.magic_context_init(&game.contexts.magic_context, caster, targets[:count], &game.grid)
 	game_pkg.magic_context_cast(&game.contexts.magic_context, plan.spell)
+	state_change(game, .AnimateUnitDeaths)
+}
+
+@(private)
+ai_role_show_magic_range :: proc(game: ^game_pkg.Game, center: ^unit_pkg.Unit) {
+	if game == nil {
+		log.panic("game is nil.")
+	}
+
+	if center == nil {
+		return
+	}
+
+	spell := catalog.magic_get(game.contexts.ai_plan.spell)
+	game_pkg.grid_calculate_spell_effect_range(&game.grid, center, spell)
+}
+
+@(private)
+ai_role_complete_magic :: proc(
+	game: ^game_pkg.Game,
+	caster: ^unit_pkg.Unit,
+	plan: game_pkg.AI_Plan,
+) {
+	if !ai_role_at_destination(caster, plan.destination) {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	center := ai_role_defender_at(game, plan.target, caster)
+	if center == nil {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	spell := catalog.magic_get(plan.spell)
+	game_pkg.grid_calculate_spell_effect_range(&game.grid, center, spell)
+	aoe := game_pkg.grid_units_in_range(&game.grid)
+	defer delete(aoe)
+
+	targets: [defs.MAX_CONTEXT_TARGETS]^unit_pkg.Unit
+	count := 0
+	for unit in aoe {
+		if unit == nil || unit.friendly == caster.friendly || unit_pkg.is_dead(unit) {
+			continue
+		}
+
+		if count >= len(targets) {
+			break
+		}
+
+		targets[count] = unit
+		count += 1
+	}
+
+	if count == 0 {
+		state_change(game, .TransitionSelectorToNextUnit)
+		return
+	}
+
+	game_pkg.magic_context_init(&game.contexts.magic_context, caster, targets[:count], &game.grid)
+	from_item := plan.item_slot >= 0
+	game_pkg.magic_context_cast(&game.contexts.magic_context, plan.spell, from_item)
+	if from_item {
+		unit_pkg.item_apply_spell_item_durability(caster, plan.item_slot)
+	}
+
 	state_change(game, .AnimateUnitDeaths)
 }
 

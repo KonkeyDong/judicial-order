@@ -508,6 +508,64 @@ test_magic_damage_skips_same_team :: proc(test: ^testing.T) {
 }
 
 @(test)
+test_magic_desoul_kills_enemy :: proc(test: ^testing.T) {
+	catalog.init()
+	hale := make(test_data_hale())
+	judy := make(test_data_judy())
+	defer destroy(hale)
+	defer destroy(judy)
+
+	hale.friendly = false
+	hale.hp.current = 15
+	magic_cast(.Desoul1, judy, {hale})
+	testing.expect_value(test, hale.hp.current, 0)
+	testing.expect_value(test, judy.mp.current, 4)
+}
+
+@(test)
+test_magic_desoul_skips_shield :: proc(test: ^testing.T) {
+	catalog.init()
+	hale := make(test_data_hale())
+	judy := make(test_data_judy())
+	defer destroy(hale)
+	defer destroy(judy)
+
+	hale.friendly = false
+	hale.hp.current = 15
+	apply_status(hale, .Shield)
+	magic_cast(.Desoul1, judy, {hale})
+	testing.expect_value(test, hale.hp.current, 15)
+	testing.expect_value(test, judy.mp.current, 4)
+}
+
+@(test)
+test_magic_desoul_skips_same_team :: proc(test: ^testing.T) {
+	catalog.init()
+	judy := make(test_data_judy())
+	defer destroy(judy)
+
+	magic_cast(.Desoul1, judy, {judy})
+	testing.expect_value(test, judy.hp.current, 10)
+	testing.expect_value(test, judy.mp.current, 4)
+}
+
+@(test)
+test_magic_detox_clears_debuff_keeps_boost :: proc(test: ^testing.T) {
+	catalog.init()
+	judy := make(test_data_judy())
+	defer destroy(judy)
+
+	apply_status(judy, .Blind)
+	apply_status(judy, .Slow)
+	apply_status(judy, .Boost)
+	magic_cast(.Detox1, judy, {judy})
+	testing.expect(test, !has_status(judy, .Blind))
+	testing.expect(test, !has_status(judy, .Slow))
+	testing.expect(test, has_status(judy, .Boost))
+	testing.expect_value(test, judy.mp.current, 9)
+}
+
+@(test)
 test_magic_heal_same_team :: proc(test: ^testing.T) {
 	catalog.init()
 	judy := make(test_data_judy())
